@@ -440,6 +440,16 @@ def datos(activa, canon):
                       'url': canon, 'isPartOf': {'@id': SITIO + '/#sitio'},
                       'about': {'@id': SITIO + '/#judasaca'}})
 
+    # Pagina de una sola pieza. Aqui el producto SI es la pagina entera, asi
+    # que va como mainEntity y no dentro de una coleccion. Es lo que hace que
+    # el precio y la disponibilidad puedan salir en el buscador.
+    elif activa in COMPRA:
+        o = COMPRA[activa]
+        nodos.append({'@type': 'ItemPage', '@id': canon + '#pagina',
+                      'url': canon, 'name': o['titulo'],
+                      'isPartOf': {'@id': SITIO + '/#sitio'},
+                      'mainEntity': obra_json(o, activa)})
+
     else:
         return ''
 
@@ -520,6 +530,18 @@ DISPONIBLES = sum(1 for o in OBRAS if not o['vendida'] and not o.get('proxima'))
 # la pagina ve primero lo que si puede comprar.
 OBRAS_ORDEN = sorted(OBRAS, key=lambda o: o['vendida'])
 EN_TIENDA   = sum(1 for o in TIENDA if not o['vendida'])
+
+# Cada pieza tiene ademas su propia pagina de compra: 'buy-<slug>.html'.
+# Existe para poder mandar UN enlace que lleve directo a pagar esa obra, sin
+# que el comprador tenga que buscarla en la reja. Bold no permite un enlace
+# fijo: la firma va atada a un numero de orden que se genera por venta, asi
+# que el enlace tiene que ser nuestro y el pago lo sigue armando el Worker.
+#
+# Se genera para TODAS las piezas, incluidas las vendidas. Un enlace que Juan
+# publico hace meses no puede quedar en 404 cuando la obra se venda: tiene que
+# seguir abriendo y decir "Sold".
+PIEZAS = OBRAS + TIENDA + [MEDIAS]
+COMPRA = {f'buy-{o["slug"]}.html': o for o in PIEZAS}
 
 PIE = f'''
 <footer>
@@ -1131,6 +1153,73 @@ def tarjeta_obra(o, mini=True):
         </figure>
       </article>
 '''
+
+
+def pagina_compra(o):
+    """La pagina de una sola pieza, para mandar un enlace directo a pagarla.
+
+    No trae logica de pago propia. El motor vive en PIE y escucha los clics
+    sobre '.pagar .comprar' en cualquier parte del documento, asi que basta
+    con dibujar la misma tarjeta de siempre y todo lo demas funciona igual:
+    el Worker firma, el candado de vendida aplica, y la orden queda atada a
+    la obra para que el webhook sepa que cuadro marcar.
+
+    Por eso se reusa tarjeta_obra() en vez de escribir otra ficha: si manana
+    cambia como se ve una obra, cambia aqui tambien sin tocar nada.
+
+    El ancho se fija con un style en linea a proposito. La hoja de estilos no
+    se toca para esto: una pagina nueva no justifica una regla global que
+    despues nadie sabe de donde salio.
+    """
+    arch = f'buy-{o["slug"]}.html'
+    vendida = o['vendida']
+    precio = '' if vendida else f'USD {o["usd"]:,}'
+
+    # La descripcion es lo que se ve al pegar el enlace en WhatsApp o
+    # Instagram. Se escribe para esa vitrina, no para el buscador.
+    if vendida:
+        desc = f'{o["titulo"]} by JUDASACA — {o["tec"]}, {o["med"]}. This original is sold.'
+    elif o.get('proxima'):
+        desc = (f'{o["titulo"]} by JUDASACA — {precio}. '
+                f'Reserve the next original, painted by hand in Bogotá.')
+    else:
+        desc = (f'{o["titulo"]} by JUDASACA — {o["tec"]}, {o["med"]}. '
+                f'{precio}. Original painting, signed, shipped worldwide from Bogotá.')
+
+    # La 'nota' no se repite aqui: tarjeta_obra() ya la dibuja dentro de la
+    # ficha, debajo del precio.
+    if vendida:
+        cierre = ('<p>This one found its home. There are other originals '
+                  f'<a href="art.html">in the catalogue</a>.</p>')
+    else:
+        cierre = ('<p>Payment opens on Bold’s gateway: card details are entered there '
+                  'and never pass through this site. We ask where to ship right '
+                  'afterwards.</p>'
+                  f'<p>Questions before buying? Write to '
+                  f'<a href="mailto:{CORREO}">{CORREO}</a>, or see '
+                  f'<a href="art.html">every available original</a>.</p>')
+
+    return cabeza(
+        f'{o["titulo"]} · JUDASACA', desc, arch,
+        og=f'img/{o["slug"]}.webp') + f'''
+<main>
+  <section>
+    <div class="wrap">
+      <div style="max-width:640px;margin:0 auto">
+        <div class="tit">
+          <div class="eti">{'Sold' if vendida else 'Original work'}</div>
+          <h2>{html.escape(o['titulo'])}</h2>
+        </div>
+        <div class="obras" style="grid-template-columns:minmax(0,1fr)">
+{tarjeta_obra(o, mini=False)}        </div>
+        <div style="margin-top:26px">
+          {cierre}
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+''' + PIE
 
 
 def tira(slugs, destino, fuente):
@@ -2348,6 +2437,12 @@ if __name__ == '__main__':
         n = escribir(nombre, cuerpo)
         print(f'  {nombre:<14} {n/1024:>6.1f} KB')
 
+    # Una pagina por pieza, para mandar enlace directo a comprarla.
+    total_compra = 0
+    for arch, o in COMPRA.items():
+        total_compra += escribir(arch, pagina_compra(o))
+    print(f'  {len(COMPRA)} paginas de compra  {total_compra/1024:>6.1f} KB')
+
     # CNAME para GitHub Pages, robots y sitemap
     escribir('CNAME', 'judasaca.art\n')
     escribir('robots.txt', f'User-agent: *\nAllow: /\n\nSitemap: {SITIO}/sitemap.xml\n')
@@ -2362,7 +2457,10 @@ if __name__ == '__main__':
         f'<priority>{"1.0" if a == "index.html" else "0.8"}</priority></url>\n'
         # privacy.html no esta en PAGINAS porque no va en el menu, pero si debe
         # poder indexarse: es la pagina que alguien busca cuando desconfia.
-        for a, _ in PAGINAS + [('privacy.html', 'Privacy')])
+        # Las paginas de compra tambien van: son la puerta de entrada cuando
+        # alguien busca el nombre de una obra suelta.
+        for a, _ in PAGINAS + [('privacy.html', 'Privacy')]
+                            + [(k, '') for k in COMPRA])
     escribir('sitemap.xml',
              f'<?xml version="1.0" encoding="UTF-8"?>\n'
              f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n')
