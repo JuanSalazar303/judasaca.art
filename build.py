@@ -52,8 +52,7 @@ REEL = 'https://www.instagram.com/reel/DXqQrk9l-U-/'
 # arma el Worker a partir del slug. vendida=True es lo unico que apaga la venta.
 OBRAS = [
  dict(slug='artwork-incoming',     titulo='Artwork Incoming',
-      tec='Next release',                     med='Coming soon', usd=0, buy='', vendida=False,
-      proxima=True,
+      tec='Next release',                     med='Coming soon', usd=2500, buy='', vendida=False,
       nota='50% of this sale will be donated to St Jude Children’s Research Hospital'),
  dict(slug='snoopin-aint-easy',    titulo='Snoopin Ain’t Easy',
       tec='Acrylics and spray on canvas',     med='100 × 100 cm', usd=2500, buy='', vendida=False),
