@@ -60,7 +60,7 @@ OBRAS = [
  # que el orden no importe y para que el enlace viejo que ya se compartio
  # (buy-artwork-incoming.html) siga llevando a pagar.
  dict(slug='miami-rat-beach',      titulo='Miami Rat, Beach',
-      tec='Acrylics and spray on canvas',     med='50 × 50 cm', usd=2500, buy='', vendida=False,
+      tec='Acrylics and spray on canvas',     med='50 × 50 cm', usd=2000, buy='', vendida=False,
       nota='Painted at the Nolcha Event in Miami 2026 - St Jude · '
            '50% of this sale will be donated to St Jude Children’s Research Hospital'),
  dict(slug='snoopin-aint-easy',    titulo='Snoopin Ain’t Easy',
