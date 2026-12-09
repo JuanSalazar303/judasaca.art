@@ -51,9 +51,18 @@ REEL = 'https://www.instagram.com/reel/DXqQrk9l-U-/'
 # El campo 'buy' quedo de la epoca de Stripe y ya no se usa: hoy el cobro lo
 # arma el Worker a partir del slug. vendida=True es lo unico que apaga la venta.
 OBRAS = [
- dict(slug='artwork-incoming',     titulo='Artwork Incoming',
-      tec='Next release',                     med='Coming soon', usd=2500, buy='', vendida=False,
-      nota='50% of this sale will be donated to St Jude Children’s Research Hospital'),
+ # Esta obra se llamo 'artwork-incoming' mientras no existia. Ya esta pintada y
+ # tiene nombre, asi que el slug cambio a 'miami-rat-beach'.
+ #
+ # OJO: el slug es la llave con la que el Worker resuelve el precio. Al cambiarlo
+ # hay que desplegar worker-bold.js ANTES de publicar el sitio, o el boton de
+ # comprar se queda sin precio. El Worker reconoce los dos slugs justamente para
+ # que el orden no importe y para que el enlace viejo que ya se compartio
+ # (buy-artwork-incoming.html) siga llevando a pagar.
+ dict(slug='miami-rat-beach',      titulo='Miami Rat, Beach',
+      tec='Acrylics and spray on canvas',     med='50 × 50 cm', usd=2500, buy='', vendida=False,
+      nota='Painted at the Nolcha Event in Miami 2026 - St Jude · '
+           '50% of this sale will be donated to St Jude Children’s Research Hospital'),
  dict(slug='snoopin-aint-easy',    titulo='Snoopin Ain’t Easy',
       tec='Acrylics and spray on canvas',     med='100 × 100 cm', usd=2500, buy='', vendida=False),
  dict(slug='rendered-reality',     titulo='Rendered Reality',
